@@ -1,0 +1,177 @@
+timestamp_utc: '2026-07-08T20:12:18.018361+00:00'
+mode: sweep
+wall_time_seconds: 303.0
+environment: LunarLander-v3
+runner: lunar_lander
+git_hash: unknown
+python_version: 3.13.9
+torch_version: 2.9.1
+numpy_version: 2.4.0
+device: cpu
+provenance:
+  git_hash: unknown
+  config_path: experiments/lunar_lander/lunar_lander.yaml
+  config_sha256: 06408d6c146e2170388ea58fa7feed12fa4cf0ceeb16f56cf8b0d1337809a646
+  policy_checkpoint_path: experiments/lunar_lander/checkpoints/dqn_flat_best.pt
+  policy_checkpoint_sha256: d52dc42f64796a5b1abb81026a071f3e474e530c67911422673bade4c34505e2
+execution_protocols:
+  offline_posthoc:
+    kind: offline_posthoc
+    interpretation: Post-hoc corruption of recorded LunarLander trajectory fields.
+  online_live:
+    kind: online_lunar_lander_proxy
+    interpretation: Live LunarLander collection with runner-side proxy interventions;
+      these are not native environment-parameter changes.
+    interventions:
+      stuck_actuator: Freezes the executed action after onset.
+      dynamics_scaling: Scales observed state increments and writes the adjusted state
+        back into Box2D.
+      action_conditioned_dynamics: Scales state increments only when the commanded
+        action matches target_action.
+      gradual_drift: Ramps the state-increment scale after onset.
+config:
+  n_id_trajectories: 30
+  n_ood_episodes: 20
+  n_steps: 500
+  detectors:
+  - mahalanobis_distance
+  - ensemble_disagreement
+  - autoencoder
+  - density_kde
+  - cusum
+  - time_series_features
+  - lyapunov_divergence
+  - pedm
+  metrics:
+  - auroc
+  - auprc
+  - fpr_at_95tpr
+  - f1_score
+  - detection_delay
+  - temporal_auroc
+  - segment_precision
+  - segment_recall
+  offline_anomalies:
+  - gaussian_state_noise
+  - state_feature_dropout
+  - correlation_break
+  - regime_switch
+  - observation_delay
+  online_anomalies:
+  - stuck_actuator
+  - dynamics_scaling
+  - action_conditioned_dynamics
+  - gradual_drift
+  anomaly_severity_sweep:
+    gaussian_state_noise:
+      severities:
+      - 0.1
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
+      extra_params: {}
+    state_feature_dropout:
+      severities:
+      - 0.1
+      - 0.3
+      - 0.5
+      - 0.7
+      - 0.9
+      extra_params: {}
+    correlation_break:
+      severities:
+      - 0.1
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
+      extra_params: {}
+    stuck_actuator:
+      severities:
+      - 0.2
+      - 0.4
+      - 0.6
+      - 0.8
+      - 1.0
+      extra_params: {}
+    dynamics_scaling:
+      severities:
+      - 0.1
+      - 0.2
+      - 0.4
+      - 0.6
+      - 0.8
+      extra_params: {}
+    action_conditioned_dynamics:
+      severities:
+      - 0.1
+      - 0.3
+      - 0.5
+      - 0.7
+      - 0.9
+      extra_params:
+        target_action: 2
+    gradual_drift:
+      severities:
+      - 0.1
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
+      extra_params:
+        ramp_steps: 200
+    regime_switch:
+      severities:
+      - 0.1
+      - 0.2
+      - 0.4
+      - 0.6
+      - 0.8
+      extra_params: {}
+    observation_delay:
+      severities:
+      - 0.1
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
+      extra_params:
+        max_delay: 10
+  null_baseline_modes:
+  - offline_posthoc
+  - online_live
+  null_label_onset_step: 166
+  score_trend_correction:
+    definition: subtract the same-detector clean mean score at each timestep before
+      metric computation
+    threshold: 95th percentile of clean residual scores from an independent seed_base=1500
+      split in the same execution mode
+    primary_variant: demean_absolute
+    sensitivity_variants:
+    - raw
+    - demean_absolute
+    - zscore_absolute
+    - robust_zscore_absolute
+    - demean_fractional
+  matched_time_evaluation:
+    definition: compare raw anomalous post-onset detector scores against raw clean
+      detector scores from the same timestep indices
+    positive_class: anomalous trajectory timesteps where the anomaly ground truth
+      is positive
+    negative_class: matched clean trajectory scores at those same timestep indices
+    metrics:
+    - auprc
+    - auroc
+    - fpr_at_95tpr
+  derived_metric_definitions:
+    auroc_lift_over_null: raw AUROC minus clean counterfactual-null AUROC for the
+      same execution mode and detector
+    auroc_null_adjusted: clip(raw AUROC - null AUROC + 0.5, 0, 1)
+    temporal_auroc_lift_over_null: raw temporal AUROC minus clean counterfactual-null
+      temporal AUROC
+    temporal_auroc_null_adjusted: clip(raw temporal AUROC - null temporal AUROC +
+      0.5, 0, 1)
+    auprc_lift_over_null: raw AUPRC minus clean counterfactual-null AUPRC
+    detrended_*_lift_over_null: detrended metric minus clean counterfactual-null detrended
+      metric

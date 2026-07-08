@@ -1,0 +1,107 @@
+# Configuration for the LunarLander-v3 benchmark — consumed by
+# lunar_lander.py in this directory.
+#
+# The training_dqn_flat block records the hyperparameters used to train the
+# DQN policy checkpoint shipped in checkpoints/dqn_flat_best.pt.
+
+environment:
+  id: LunarLander-v3
+  state_dim: 8
+  n_actions: 4
+
+training_dqn_flat:
+  seed: 42
+  total_steps: 210000
+  batch_size: 64
+  gamma: 0.99
+  lr: 5.0e-4
+  buffer_capacity: 100000
+  eps_start: 1.0
+  eps_end: 0.01
+  eps_decay_steps: 50000
+  target_update_freq: 1000
+  learning_starts: 1000
+  eval_freq: 5000
+  eval_episodes: 30
+  early_stop_threshold: 200.0
+  early_stop_patience: 5
+
+benchmark:
+  n_id: 30
+  n_ood: 20
+  n_steps: 500
+
+  detectors:
+    - mahalanobis_distance
+    - ensemble_disagreement
+    - autoencoder
+    - density_kde
+    - cusum
+    - time_series_features
+    - lyapunov_divergence
+    - pedm
+
+  metrics:
+    - auroc
+    - auprc
+    - fpr_at_95tpr
+    - f1_score
+    - detection_delay
+    - temporal_auroc
+    - segment_precision
+    - segment_recall
+
+  anomaly_configs_single:
+    - name: gaussian_state_noise
+      severity: 0.5
+    - name: state_feature_dropout
+      severity: 0.6
+    - name: correlation_break
+      severity: 0.5
+    - name: stuck_actuator
+      severity: 0.8
+    - name: dynamics_scaling
+      severity: 0.4
+    - name: action_conditioned_dynamics
+      severity: 0.6
+      target_action: 2
+    - name: gradual_drift
+      severity: 0.5
+      ramp_steps: 200
+    - name: regime_switch
+      severity: 0.4
+    - name: observation_delay
+      severity: 0.5
+      max_delay: 10
+
+  anomaly_severity_sweep:
+    gaussian_state_noise:
+      severities: [0.1, 0.25, 0.5, 0.75, 1.0]
+      extra_params: {}
+    state_feature_dropout:
+      severities: [0.1, 0.3, 0.5, 0.7, 0.9]
+      extra_params: {}
+    correlation_break:
+      severities: [0.1, 0.25, 0.5, 0.75, 1.0]
+      extra_params: {}
+    stuck_actuator:
+      severities: [0.2, 0.4, 0.6, 0.8, 1.0]
+      extra_params: {}
+    dynamics_scaling:
+      severities: [0.1, 0.2, 0.4, 0.6, 0.8]
+      extra_params: {}
+    action_conditioned_dynamics:
+      severities: [0.1, 0.3, 0.5, 0.7, 0.9]
+      extra_params:
+        target_action: 2
+    gradual_drift:
+      severities: [0.1, 0.25, 0.5, 0.75, 1.0]
+      extra_params:
+        ramp_steps: 200
+    regime_switch:
+      severities: [0.1, 0.2, 0.4, 0.6, 0.8]
+      extra_params: {}
+    observation_delay:
+      severities: [0.1, 0.25, 0.5, 0.75, 1.0]
+      extra_params:
+        max_delay: 10
